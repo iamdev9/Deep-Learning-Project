@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MRI Tumor Analysis</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #005a9c;
+            --primary-dark: #004a80;
+            --light-gray: #f4f7f6;
+            --text-dark: #333;
+            --text-light: #666;
+            --border-color: #ddd;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+            --success-color: #28a745;
+            --danger-color: #d9534f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--light-gray);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            color: var(--text-dark);
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            padding: 2rem 3rem;
+            max-width: 600px; 
+            width: 100%;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header-icon {
+            width: 50px;
+            height: 50px;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1rem;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+
+        form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-light);
+        }
+
+        .file-label:hover {
+            border-color: var(--primary-color);
+            background-color: #f9fcff;
+        }
+
+        .file-label svg {
+            width: 20px;
+            height: 20px;
+            margin-right: 0.75rem;
+        }
+
+        input[type="submit"] {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: background 0.3s ease;
+        }
+
+        input[type="submit"]:hover {
+            background: var(--primary-dark);
+        }
+
+        .result-box {
+            display: none; 
+            width: 100%;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #fcfcfc;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
+        .result-box h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+        }
+        
+        .result-box h3 {
+             font-size: 1rem;
+             font-weight: 600;
+             color: var(--text-dark);
+             margin-bottom: 10px;
+        }
+
+        #prediction-text {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--text-light);
+            line-height: 1.6;
+            word-wrap: break-word;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 2rem 1.5rem;
+                width: 95%;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="header">
+            <svg class="header-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+                <path d="M12 4c-2.61 0-4.9.99-6.68 2.62C6.27 7.57 7 9.22 7 11s-.73 3.43-1.68 4.38C7.1 17.01 9.39 18 12 18s4.9-.99 6.68-2.62c-.95-.95-1.68-2.59-1.68-4.38s.73-3.43 1.68-4.38C16.9 4.99 14.61 4 12 4zm0 12c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/>
+            </svg>
+            <h1>MRI Brain Scan Analysis</h1>
+            <p>Upload an MRI image to classify potential tumor types and view attention heatmaps.</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" action="/">
+            
+            <label for="file-upload" class="file-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span id="file-name">Choose an image...</span>
+            </label>
+            
+            <input type="file" name="file" id="file-upload" accept="image/*" required>
+            
+            <input type="submit" value="Analyze Scan">
+        </form>
+
+        <div class="result-box" id="result-box" style="display: {% if prediction %}block{% else %}none{% endif %};">
+            <h2>Analysis Results</h2>
+            <p id="prediction-text">{{ prediction }}</p>
+
+            <div style="display: flex; justify-content: space-around; flex-wrap: wrap; margin-top: 20px; gap: 20px;">
+                
+                {% if original_img_url %}
+                <div style="text-align: center;">
+                    <p style="font-weight: 600; margin-bottom: 10px;">Original Scan</p>
+                    <img src="{{ url_for('static', filename=original_img_url) }}" style="max-width: 200px; border-radius: 8px; border: 1px solid #ddd;">
+                </div>
+                {% endif %}
+
+                {% if heatmap_url %}
+                <div style="text-align: center;">
+                    <p style="font-weight: 600; margin-bottom: 10px;">AI Attention (Heatmap)</p>
+                    <img src="{{ url_for('static', filename=heatmap_url) }}" style="max-width: 200px; border-radius: 8px; border: 1px solid #ddd;">
+                </div>
+                {% endif %}
+                
+            </div>
+
+            {% if probs %}
+            <div style="margin-top: 30px;">
+                <h3>Probability Distribution</h3>
+                <canvas id="probChart"></canvas>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-upload');
+        const fileNameSpan = document.getElementById('file-name');
+        
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                fileNameSpan.textContent = fileInput.files[0].name;
+            } else {
+                fileNameSpan.textContent = 'Choose an image...';
+            }
+        });
+
+        {% if probs %}
+            const ctx = document.getElementById('probChart').getContext('2d');
+            const data = {{ probs | tojson }};
+            const labels = {{ class_names | tojson }};
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Confidence Score',
+                        data: data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.6)', // glioma (Red)
+                            'rgba(54, 162, 235, 0.6)', // meningioma (Blue)
+                            'rgba(75, 192, 192, 0.6)', // notumor (Green)
+                            'rgba(153, 102, 255, 0.6)' // pituitary (Purple)
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1.0
+                        }
+                    }
+                }
+            });
+        {% endif %}
+    </script>
+
+</body>
+</html>
